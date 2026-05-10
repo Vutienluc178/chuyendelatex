@@ -509,6 +509,8 @@ CÁC QUY TẮC LATEX KHẮT KHE CẦN TUÂN THỦ:
 
         if (isBeamer) {
             instructionForAI += `\n- ĐÁP ÁN TRẮC NGHIỆM: Không dùng \\choice (vì chữ to). BẮT BUỘC dùng \\choiceTwo hoặc \\choiceOne.`;
+        } else if (layoutOpt === "4" || layoutOpt === "5" || layoutOpt === "6") {
+            instructionForAI += `\n- ĐÁP ÁN TRẮC NGHIỆM (KHỔ A5): BẮT BUỘC dùng \\choiceTwo (chia 2 cột) hoặc \\choiceOne (1 cột/4 dòng). TUYỆT ĐỐI KHÔNG dùng \\choice (4 cột) để các phương án không bị dính chữ vào nhau.`;
         } else {
             instructionForAI += `\n- ĐÁP ÁN TRẮC NGHIỆM: Không dùng \\choice nếu có hình vẽ (tránh bị hình đè). Ưu tiên dùng \\choiceTwo hoặc \\choiceOne.`;
         }
@@ -806,9 +808,11 @@ ${colorStr}
                         } else {
                             p1Content += `% AI: ${chude} | ${chitiet} | ${mucdo} [CÓ HÌNH VẼ TIKZ]\n\\begin{exI}{${q1}}{A}\n\\hangafter=-6 \\hangindent=-0.4\\linewidth % Chữ chiếm 3/5, hình 2/5\n\\makebox[0pt][l]{%\n    \\hspace{0.6\\linewidth}% Đẩy hình sang phải 3/5\n    \\raisebox{-3.5cm}[0pt][0pt]{% AI tự chỉnh độ cao hạ hình xuống\n        \\begin{tikzpicture}[scale=0.6, >=stealth, line join=round, line cap=round]\n            % AI HÃY VIẾT MÃ TIKZ VẼ HÌNH MINH HỌA VÀO ĐÂY\n        \\end{tikzpicture}%\n    }%\n}%\nNhập đề bài trắc nghiệm vào đây (Văn bản sẽ tự động ôm mượt mà sang mép trái hình)...\n\n\\vspace{0.5cm} % AI chủ động tăng/giảm vspace này nếu các phương án trắc nghiệm bị đè lên hình vẽ\n\\choiceTwo % Dùng \\choiceTwo hoặc \\choiceOne\n{Nhập đáp án A}\n{Nhập đáp án B}\n{Nhập đáp án C}\n{Nhập đáp án D}\n\\loigiai{\n    Nhập lời giải chi tiết vào đây...\n}\n\\end{exI}\n\n`;
                         }
-                    } else {
+                    } else { // Không có hình
                         if (isBeamer) {
                             p1Content += `% AI: ${chude} | ${chitiet} | ${mucdo}\n\\begin{exI}{${q1}}{A}\n% NẾU LỜI GIẢI DÀI, HÃY SỬA \\only<1-2> THÀNH \\only<1> ĐỂ ẨN ĐỀ BÀI!\n\\only<1-2>{\nNhập đề bài trắc nghiệm vào đây...\n\\choiceTwo\n{Nhập đáp án A}\n{Nhập đáp án B}\n{Nhập đáp án C}\n{Nhập đáp án D}\n}\n\\only<2>{\n\\loigiai{\n    Nhập lời giải chi tiết vào đây...\n}\n}\n\\end{exI}\n\n`;
+                        } else if (layoutOpt === "4" || layoutOpt === "5" || layoutOpt === "6") {
+                            p1Content += `% AI: ${chude} | ${chitiet} | ${mucdo}\n\\begin{exI}{${q1}}{A}\nNhập đề bài trắc nghiệm vào đây...\n\\choiceTwo % Dùng \\choiceTwo hoặc \\choiceOne\n{Nhập đáp án A}\n{Nhập đáp án B}\n{Nhập đáp án C}\n{Nhập đáp án D}\n\\loigiai{\n    Nhập lời giải chi tiết vào đây...\n}\n\\end{exI}\n\n`;
                         } else {
                             p1Content += `% AI: ${chude} | ${chitiet} | ${mucdo}\n\\begin{exI}{${q1}}{A}\nNhập đề bài trắc nghiệm vào đây...\n\\choice % AI tự động đổi thành \\choiceTwo hoặc \\choiceOne nếu quá dài\n{Nhập đáp án A}\n{Nhập đáp án B}\n{Nhập đáp án C}\n{Nhập đáp án D}\n\\loigiai{\n    Nhập lời giải chi tiết vào đây...\n}\n\\end{exI}\n\n`;
                         }
