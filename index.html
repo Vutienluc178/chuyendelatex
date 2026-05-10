@@ -195,16 +195,16 @@
 
     <!-- PHẦN B: TÍNH NĂNG TRỘN ĐỀ CAO CẤP -->
     <h2 style="color: #e67e22; border-left: 4px solid #e67e22;">4. TÍNH NĂNG NÂNG CAO: TRỘN PHIẾU BÀI TẬP / XUẤT EXCEL CHẤM</h2>
-    <p style="color: var(--primary);">Tính năng này áp dụng nếu thầy muốn sinh nhiều "Phiếu Bài Tập Vận Dụng" (Phần C) khác nhau từ tài liệu AI vừa viết để phát cho học sinh làm kiểm tra. <br><i>*Lưu ý: Không khả dụng đối với giao diện Trình Chiếu Beamer (Mẫu số 7, 8).</i></p>
+    <p style="color: var(--primary);">Tính năng trộn mã đề và bóc tách câu hỏi từ AI để chuyển đổi tự động sang Slide Beamer.</p>
     
     <div class="form-group" style="border: 2px solid #e67e22; background-color: #fff9f5;">
-        <label style="color: #e67e22;">Dán mã LaTeX gốc từ AI vào đây:</label>
+        <label style="color: #e67e22;">Dán mã LaTeX gốc từ AI vào đây (A4/A5 hoặc Trình chiếu):</label>
         <textarea id="aiSourceLatex" placeholder="Dán mã LaTeX hoàn chỉnh do ChatGPT/Claude sinh ra (Phải bắt đầu từ \documentclass và kết thúc bằng \end{document})..." style="height: 150px;"></textarea>
     </div>
     
     <div class="grid-2">
         <div class="form-group">
-            <label>Số lượng mã đề cần trộn:</label>
+            <label>Số lượng mã đề cần trộn (In ấn A4/A5):</label>
             <input type="number" id="numExams" value="4" min="1" max="24">
         </div>
         <div class="form-group">
@@ -215,15 +215,28 @@
             <input type="checkbox" id="includeSolution" checked style="width: 22px; height: 22px; cursor: pointer;">
             <label style="margin: 0; cursor: pointer; color: #27ae60; font-size: 15px;" for="includeSolution">In kèm <b>Hướng dẫn giải chi tiết</b> theo đúng thứ tự câu hỏi ở cuối mỗi mã đề (Dùng để phát cho học sinh tham khảo)</label>
         </div>
+        
+        <!-- BỔ SUNG CÔNG CỤ CHUYỂN ĐỔI SANG BEAMER -->
+        <div class="form-group" style="grid-column: span 2; margin-top: 10px; border: 2px dashed #3498db; background-color: #ebf5fb;">
+            <label style="color: #2980b9; margin-bottom: 5px;">📺 Công cụ ĐẶC BIỆT: Ép kiểu mã A4/A5 sang Trình chiếu Beamer</label>
+            <p style="font-size: 13px; color: #555; margin-top: 0; margin-bottom: 10px;">Nếu thầy đã có mã LaTeX của Đề thi/Phiếu bài tập (Layout 1 đến 6), chọn Layout dưới đây và nhấn nút để tự động bóc tách bài tập, ép khung Slide Beamer 16:9 với hiệu ứng tắt/mở giải.</p>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <select id="beamerConvertStyle" style="border: 1px solid #3498db; border-radius: 6px; padding: 10px; font-weight: bold; background: white; color: #2c3e50;">
+                    <option value="7">Dùng Layout 7: Beamer Truyền thống (Tone Xanh)</option>
+                    <option value="8">Dùng Layout 8: Beamer Hiện đại (Bóng đổ 3D, Pastel)</option>
+                </select>
+                <button class="btn btn-copy" style="margin-top: 0; background-color: #2980b9;" onclick="convertToBeamer()">🚀 Rã câu hỏi & Chuyển sang Slide Beamer</button>
+            </div>
+        </div>
     </div>
-    
     <button class="btn btn-generate" onclick="shuffleExams()" style="background-color: #e67e22;">🔀 BƯỚC 2: TIẾN HÀNH TRỘN ĐỀ & TẠO EXCEL</button>
 
     <div id="shuffledResultSection" style="display: none; margin-top: 30px;">
-        <h2>5. KẾT QUẢ TRỘN PHIẾU BÀI TẬP</h2>
-        <div style="display: flex; gap: 10px;">
-            <button class="btn btn-copy" onclick="copyLatex('outputShuffledLatex')">📋 Copy Mã LaTeX Đã Trộn</button>
-            <button class="btn btn-copy" onclick="downloadExcel()" style="background-color: #27ae60;">📊 Tải File Excel Đáp Án (.xlsx)</button>
+        <h2 id="resultOutputTitle">5. KẾT QUẢ XỬ LÝ (TRỘN ĐỀ HOẶC CHUYỂN BEAMER)</h2>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-copy" onclick="copyLatex('outputShuffledLatex')">📋 Copy Mã LaTeX Chỉnh Sửa</button>
+            <button class="btn btn-copy" id="btnDownloadExcel" onclick="downloadExcel()" style="background-color: #27ae60;">📊 Tải Excel (Mẫu 1)</button>
+            <button class="btn btn-copy" id="btnDownloadExcelK12" onclick="downloadExcelK12()" style="background-color: #16a085;">📊 Tải Excel (K12online)</button>
         </div>
         <textarea id="outputShuffledLatex" readonly placeholder="Mã LaTeX của tất cả các mã đề đã trộn sẽ hiện ở đây..."></textarea>
     </div>
@@ -672,10 +685,10 @@ ${colorStr}
 \\newcommand{\\listdaI}{} \\newcommand{\\listdaII}{} \\newcommand{\\listdaIII}{} 
 
 % Định nghĩa môi trường cho Beamer (Mỗi câu 1 Frame)
-\\NewEnviron{exI}[2]{\\begingroup \\gappto\\listdaI{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}{Câu #1} \\BODY \\end{frame} \\endgroup}
-\\NewEnviron{exII}[2]{\\begingroup \\gappto\\listdaII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\newline} \\begin{frame}{Câu #1} \\BODY \\end{frame} \\endgroup}
-\\NewEnviron{exIII}[2]{\\begingroup \\gappto\\listdaIII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}{Câu #1} \\BODY \\end{frame} \\endgroup}
-\\NewEnviron{exTL}[2]{\\begin{frame}{Câu #1 (#2)} \\BODY \\end{frame}}
+\\NewEnviron{exI}[2]{\\begingroup \\gappto\\listdaI{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}[environment=exI]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exII}[2]{\\begingroup \\gappto\\listdaII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\newline} \\begin{frame}[environment=exII]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exIII}[2]{\\begingroup \\gappto\\listdaIII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}[environment=exIII]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exTL}[2]{\\begin{frame}[environment=exTL]{Câu #1 (#2)} \\BODY \\end{frame}}
 
 \\begin{document}
 `;
@@ -942,8 +955,209 @@ ${colorStr}
         alert('Tuyệt vời! Đã copy thành công.');
     }
 
+    // ==========================================
+    // KHỐI TÍNH NĂNG CHUYỂN MÃ A4 SANG BEAMER
+    // ==========================================
+    function convertToBeamer() {
+        const sourceLatex = document.getElementById('aiSourceLatex').value;
+        if (!sourceLatex.includes('\\begin{document}')) {
+            alert("Lỗi: Mã LaTeX không hợp lệ. Thầy vui lòng copy đầy đủ từ \\documentclass đến \\end{document}.");
+            return;
+        }
+
+        if (sourceLatex.includes('\\documentclass[14pt,aspectratio=169]{beamer}')) {
+            alert("Mã này đã ở định dạng Trình Chiếu Beamer rồi thầy ạ!");
+            return;
+        }
+
+        // Lấy thông tin Header từ UI
+        const truong = document.getElementById('truong').value;
+        const kythi = document.getElementById('kythi').value;
+        const monlop = document.getElementById('monlop').value;
+        const thoigian = document.getElementById('thoigian').value;
+        const colorOpt = document.getElementById('colorTemplate').value;
+        const fontOpt = document.getElementById('fontStyle').value;
+        const convertStyle = document.getElementById('beamerConvertStyle').value;
+
+        const isBeamer7 = (convertStyle === "7");
+        const isBeamer8 = (convertStyle === "8");
+
+        let fontStr = (fontOpt === 'times') ? '\\usepackage{mathptmx}' : (fontOpt === 'palatino' ? '\\usepackage{mathpazo}' : '% Computer Modern (Default)');
+
+        let colorStr = "\\definecolor{MainColor}{HTML}{003366}\n\\definecolor{HighlightColor}{HTML}{C90016}";
+        if (colorOpt === '2') colorStr = "\\definecolor{MainColor}{HTML}{2C3E50}\n\\definecolor{HighlightColor}{HTML}{27AE60}";
+        if (colorOpt === '3') colorStr = "\\definecolor{MainColor}{HTML}{311B92}\n\\definecolor{HighlightColor}{HTML}{0277BD}";
+        if (colorOpt === '4') colorStr = "\\definecolor{MainColor}{HTML}{5D4037}\n\\definecolor{HighlightColor}{HTML}{D35400}";
+        if (colorOpt === '5') colorStr = "\\definecolor{MainColor}{HTML}{006064}\n\\definecolor{HighlightColor}{HTML}{F39C12}";
+        if (colorOpt === '6') colorStr = "\\definecolor{MainColor}{HTML}{212121}\n\\definecolor{HighlightColor}{HTML}{E53935}";
+
+        if (isBeamer7) {
+            colorStr = "\\definecolor{MainColor}{HTML}{0056b3}\n\\definecolor{HighlightColor}{HTML}{E63946}";
+        }
+
+        // 1. Tạo Header Beamer mới
+        let beamerHeader = `\\documentclass[14pt,aspectratio=169]{beamer}
+\\usepackage[utf8]{inputenc}
+\\usepackage[T5]{fontenc}
+${fontStr}
+\\usepackage{amsmath, amssymb, mathrsfs, amsthm}
+\\usepackage{tikz}
+\\usepackage{tasks}
+\\usepackage{enumitem}
+\\usepackage{xcolor}
+\\usepackage[many]{tcolorbox}
+\\usepackage{environ}
+\\usepackage{etoolbox}
+
+${colorStr}
+
+`;
+
+        if (isBeamer7) {
+            beamerHeader += `% Cấu hình giao diện Beamer 7 (Truyền thống, Xanh Dương)
+\\usetheme{Madrid}
+\\usecolortheme{default}
+\\setbeamercolor{structure}{fg=MainColor}
+\\setbeamercolor{frametitle}{bg=MainColor, fg=white}
+\\setbeamercolor{palette primary}{bg=MainColor, fg=white}
+\\setbeamercolor{palette secondary}{bg=HighlightColor, fg=white}
+\\setbeamerfont{frametitle}{size=\\large, series=\\bfseries}
+
+\\newcommand{\\loigiai}[1]{
+    \\vspace{0.2cm}
+    \\begin{tcolorbox}[enhanced, breakable, colframe=HighlightColor, colback=HighlightColor!5!white, title=\\textbf{Lời giải}, fonttitle=\\bfseries, top=2mm, bottom=2mm]
+    #1
+    \\end{tcolorbox}
+}
+`;
+        } else {
+            beamerHeader += `% Cấu hình giao diện Beamer 8 (Hiện đại, Bóng đổ, Tinh tế, Đa sắc)
+\\usetheme{default}
+\\setbeamertemplate{navigation symbols}{}
+\\setbeamercolor{background canvas}{bg=MainColor!2}
+
+\\setbeamercolor{frametitle}{fg=MainColor}
+\\setbeamertemplate{frametitle}{
+    \\vspace{2mm}
+    \\textbf{\\insertframetitle}
+    \\vspace{-2mm}\\\\
+    \\textcolor{HighlightColor}{\\rule{0.5\\textwidth}{1.5pt}}
+}
+
+\\setbeamercolor{author}{fg=MainColor}
+\\setbeamercolor{title}{fg=MainColor}
+\\setbeamercolor{institute}{fg=gray}
+\\setbeamercolor{date}{fg=gray}
+
+\\setbeamertemplate{footline}{
+    \\leavevmode
+    \\hbox{
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}
+        \\usebeamerfont{author in head/foot}\\textcolor{MainColor!70}{\\insertshortauthor}
+    \\end{beamercolorbox}
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}
+        \\usebeamerfont{title in head/foot}\\textcolor{MainColor!70}{\\insertshorttitle}
+    \\end{beamercolorbox}
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}
+        \\textcolor{MainColor!70}{\\insertframenumber{} / \\inserttotalframenumber}\\hspace*{4ex} 
+    \\end{beamercolorbox}}
+    \\vskip0pt
+}
+
+\\newcommand{\\loigiai}[1]{
+    \\vspace{0.2cm}
+    \\begin{tcolorbox}[enhanced, breakable, colframe=white, colback=HighlightColor!5!white, coltitle=HighlightColor, title=\\textbf{Lời giải}, fonttitle=\\bfseries, attach title to upper, after title={\\newline}, boxrule=0pt, arc=2mm, drop shadow, borderline west={3pt}{0pt}{HighlightColor}, top=2mm, bottom=2mm, left=3mm, right=3mm]
+    #1
+    \\end{tcolorbox}
+}
+`;
+        }
+
+        beamerHeader += `
+\\settasks{label=\\textbf{\\Alph*.}, item-indent=0.6cm, label-width=0.4cm, before-skip=0pt, after-item-skip=0pt}
+\\setlist[itemize]{label=\\textcolor{HighlightColor}{$\\bullet$}}
+
+\\newcommand{\\choice}[4]{\\begin{tasks}(4) \\task #1 \\task #2 \\task #3 \\task #4 \\end{tasks}}
+\\newcommand{\\choiceTwo}[4]{\\begin{tasks}(2) \\task #1 \\task #2 \\task #3 \\task #4 \\end{tasks}}
+\\newcommand{\\choiceOne}[4]{\\begin{tasks}(1) \\task #1 \\task #2 \\task #3 \\task #4 \\end{tasks}}
+\\newcommand{\\choiceTF}[4]{\\begin{enumerate}[label=\\textbf{\\alph*)}, leftmargin=0.8cm, itemsep=0pt, topsep=0pt] \\item #1 \\item #2 \\item #3 \\item #4 \\end{enumerate}}
+\\newcommand{\\diem}[1]{\\hfill \\textcolor{HighlightColor}{\\textbf{(#1 đ)}}}
+
+\\newcommand{\\listdaI}{} \\newcommand{\\listdaII}{} \\newcommand{\\listdaIII}{} 
+
+% Môi trường cho Beamer (Tự động gán Frame)
+\\NewEnviron{exI}[2]{\\begingroup \\gappto\\listdaI{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}[environment=exI]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exII}[2]{\\begingroup \\gappto\\listdaII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\newline} \\begin{frame}[environment=exII]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exIII}[2]{\\begingroup \\gappto\\listdaIII{\\textbf{#1}. \\textcolor{HighlightColor}{#2} \\hspace{0.6cm}} \\begin{frame}[environment=exIII]{Câu #1} \\BODY \\end{frame} \\endgroup}
+\\NewEnviron{exTL}[2]{\\begin{frame}[environment=exTL]{Câu #1 (#2)} \\BODY \\end{frame}}
+
+\\begin{document}
+
+% ================= BẮT ĐẦU TRANG CHUYÊN ĐỀ =================
+\\title{\\textbf{${kythi}}}
+\\subtitle{TÀI LIỆU HỌC TẬP \\& GIẢNG DẠY}
+\\author{\\textbf{Biên soạn: Thầy Vũ Tiến Lực - NHC}}
+\\institute{${truong}}
+\\date{\\textbf{${monlop}} \\\\ \\textit{Thời lượng: ${thoigian}}}
+
+\\begin{frame}
+    \\titlepage
+\\end{frame}
+`;
+        
+        // 2. Tách phần thân Body
+        let docBody = sourceLatex.split('\\begin{document}')[1].split('\\end{document}')[0];
+
+        // 3. Dọn dẹp định dạng A4/A5 cũ (tránh xung đột Beamer)
+        docBody = docBody.replace(/\\begin\{multicols\}\{2\}/g, '');
+        docBody = docBody.replace(/\\end\{multicols\}/g, '');
+        docBody = docBody.replace(/\\hangafter=-\d+\s*\\hangindent=-0\.4\\linewidth/g, '');
+        // Chuyển choice 4 cột thành 2 cột cho Beamer
+        docBody = docBody.replace(/\\choice\s*\{/g, '\\choiceTwo\n{');
+
+        // 4. Bóc tách và gài hiệu ứng Slide cho Bài tập (Phần C)
+        // Tìm toàn bộ các khối exI, exII, exIII, exTL và xử lý
+        let beamerBody = "";
+        let hasExercises = false;
+
+        docBody = docBody.replace(/\\begin\{(exI|exII|exIII|exTL)\}([\s\S]*?)\\end\{\1\}/g, function(match, envName, innerContent) {
+            hasExercises = true;
+            // Tách riêng phần Lời giải (\loigiai)
+            let parts = innerContent.split('\\loigiai');
+            if(parts.length < 2) return match; // Nếu không có lời giải thì bỏ qua
+
+            let beforeLoigiai = parts[0];
+            // Tách tham số mở đầu của môi trường (VD: {1}{A} hoặc {1}{0.5đ}) và nội dung đề bài
+            let argMatch = beforeLoigiai.match(/^(\s*(?:\{.*?\}){1,2}\s*)([\s\S]*)$/);
+            if(!argMatch) return match;
+
+            let args = argMatch[1];
+            let questionText = argMatch[2].trim();
+            // Lắp ghép lại phần lời giải nếu nó bị cắt (đề phòng có chữ \loigiai ở trong lời giải)
+            let loigiaiText = '\\loigiai' + parts.slice(1).join('\\loigiai').trim();
+
+            return `\n\\begin{${envName}}${args}\n% NẾU LỜI GIẢI DÀI, SỬA \\only<1-2> THÀNH \\only<1> ĐỂ ẨN ĐỀ BÀI\n\\only<1-2>{\n${questionText}\n}\n\\only<2>{\n${loigiaiText}\n}\n\\end{${envName}}\n`;
+        });
+
+        if (!hasExercises) {
+            alert("Không tìm thấy môi trường câu hỏi (exI, exII, exIII, exTL) nào trong mã LaTeX này!");
+            return;
+        }
+
+        // Chúng ta sẽ chỉ xuất phần Bài Tập (trích xuất riêng) để Beamer chạy mượt nhất.
+        let finalBeamerCode = beamerHeader + `\n\\begin{frame}\n\\begin{center}\n    \\Large \\textcolor{HighlightColor}{\\textbf{BÀI TẬP THỰC HÀNH}}\n\\end{center}\n\\end{frame}\n` + docBody + `\n\\begin{frame}\n\\begin{center} \\Large \\textit{\\textcolor{gray}{--- Bài Học Kết Thúc ---}} \\end{center}\n\\end{frame}\n\n\\end{document}`;
+
+        document.getElementById('outputShuffledLatex').value = finalBeamerCode;
+        document.getElementById('resultOutputTitle').innerText = "5. KẾT QUẢ CHUYỂN ĐỔI BEAMER";
+        document.getElementById('shuffledResultSection').style.display = 'block';
+        document.getElementById('btnDownloadExcel').style.display = 'none'; // Ẩn nút excel vì không cần thiết
+        document.getElementById('btnDownloadExcelK12').style.display = 'none'; // Ẩn nút excel K12
+        document.getElementById('shuffledResultSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
     // --- KHỐI TÍNH NĂNG TRỘN ĐỀ VÀ XUẤT EXCEL (BƯỚC 2) ---
     let globalExcelData = [];
+    let globalExcelDataK12 = [];
 
     function shuffleArray(array) {
         let newArray = [...array];
@@ -1162,8 +1376,45 @@ ${colorStr}
         
         globalExcelData = transposedCsv;
 
+        // --- TẠO DỮ LIỆU EXCEL CHO K12ONLINE ---
+        globalExcelDataK12 = [];
+        if (transposedCsv.length > 0) {
+            let headerRow = ["Phần ", "Câu hỏi"];
+            for (let j = 1; j < transposedCsv[0].length; j++) {
+                headerRow.push(transposedCsv[0][j]);
+            }
+            globalExcelDataK12.push(headerRow);
+
+            let rowIdxK12 = 1;
+            // Phần I
+            for (let i = 0; i < part1.length; i++) {
+                let row = ["I", i + 1];
+                for (let j = 1; j < transposedCsv[rowIdxK12].length; j++) row.push(transposedCsv[rowIdxK12][j]);
+                globalExcelDataK12.push(row);
+                rowIdxK12++;
+            }
+            // Phần II
+            for (let i = 0; i < part2.length; i++) {
+                let row = ["II", i + 1];
+                // Dữ liệu trong transposedCsv đã được xóa dấu '-' ở bước trên nên sẽ ra DSDS chuẩn K12
+                for (let j = 1; j < transposedCsv[rowIdxK12].length; j++) row.push(transposedCsv[rowIdxK12][j]);
+                globalExcelDataK12.push(row);
+                rowIdxK12++;
+            }
+            // Phần III
+            for (let i = 0; i < part3.length; i++) {
+                let row = ["III", i + 1];
+                for (let j = 1; j < transposedCsv[rowIdxK12].length; j++) row.push(transposedCsv[rowIdxK12][j]);
+                globalExcelDataK12.push(row);
+                rowIdxK12++;
+            }
+        }
+
         document.getElementById('outputShuffledLatex').value = fullShuffledLatex;
+        document.getElementById('resultOutputTitle').innerText = "5. KẾT QUẢ XỬ LÝ (TRỘN ĐỀ HOẶC CHUYỂN BEAMER)";
         document.getElementById('shuffledResultSection').style.display = 'block';
+        document.getElementById('btnDownloadExcel').style.display = 'inline-block';
+        document.getElementById('btnDownloadExcelK12').style.display = 'inline-block';
         document.getElementById('shuffledResultSection').scrollIntoView({ behavior: 'smooth' });
     }
 
@@ -1176,6 +1427,17 @@ ${colorStr}
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "DapAn");
         XLSX.writeFile(workbook, "MaTran_DapAn_TronDe.xlsx");
+    }
+
+    function downloadExcelK12() {
+        if (!globalExcelDataK12 || globalExcelDataK12.length <= 1) {
+            alert("Tài liệu này 100% tự luận hoặc chưa có dữ liệu trắc nghiệm. Không cần tải Excel!");
+            return;
+        }
+        const worksheet = XLSX.utils.aoa_to_sheet(globalExcelDataK12);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "DapAn_K12online");
+        XLSX.writeFile(workbook, "DapAn_K12online.xlsx");
     }
 </script>
 
