@@ -131,7 +131,8 @@
                     <option value="6" style="color: #27ae60;">6. Mobile A5 Thẩm Mỹ (Khung bo tròn mềm mại, cực kỳ hiện đại)</option>
                 </optgroup>
                 <optgroup label="Dành cho Trình Chiếu (Máy chiếu / Tivi)">
-                    <option value="7" style="font-weight: bold; color: #f39c12;" selected>7. Trình chiếu PDF (Beamer 16:9, Chữ to, CÂU HỎI VÀ LỜI GIẢI HIỂN THỊ THEO HIỆU ỨNG)</option>
+                    <option value="7" style="font-weight: bold; color: #2980b9;">7. Trình chiếu PDF (Beamer Truyền thống - Tone Xanh, Hiệu ứng ẩn/hiện giải)</option>
+                    <option value="8" style="font-weight: bold; color: #d35400;" selected>8. Trình chiếu PDF (Beamer Hiện đại - Đổ bóng 3D, Nền Pastel, Đa sắc màu)</option>
                 </optgroup>
             </select>
         </div>
@@ -194,7 +195,7 @@
 
     <!-- PHẦN B: TÍNH NĂNG TRỘN ĐỀ CAO CẤP -->
     <h2 style="color: #e67e22; border-left: 4px solid #e67e22;">4. TÍNH NĂNG NÂNG CAO: TRỘN PHIẾU BÀI TẬP / XUẤT EXCEL CHẤM</h2>
-    <p style="color: var(--primary);">Tính năng này áp dụng nếu thầy muốn sinh nhiều "Phiếu Bài Tập Vận Dụng" (Phần C) khác nhau từ tài liệu AI vừa viết để phát cho học sinh làm kiểm tra. <br><i>*Lưu ý: Không khả dụng đối với giao diện Trình Chiếu Beamer (Mẫu số 7).</i></p>
+    <p style="color: var(--primary);">Tính năng này áp dụng nếu thầy muốn sinh nhiều "Phiếu Bài Tập Vận Dụng" (Phần C) khác nhau từ tài liệu AI vừa viết để phát cho học sinh làm kiểm tra. <br><i>*Lưu ý: Không khả dụng đối với giao diện Trình Chiếu Beamer (Mẫu số 7, 8).</i></p>
     
     <div class="form-group" style="border: 2px solid #e67e22; background-color: #fff9f5;">
         <label style="color: #e67e22;">Dán mã LaTeX gốc từ AI vào đây:</label>
@@ -334,7 +335,7 @@
             document.getElementById('gsheetLink').value = "Đang tải dữ liệu, thầy chờ chút nhé...";
             const response = await fetch(csvUrl);
             if (!response.ok) {
-                throw new Error("Không thể tải dữ liệu. Thầy nhớ kiểm tra xem file Google Sheets đã mở quyền 'Bất kỳ ai có liên kết' (Anyone with the link) chưa nhé!");
+                throw new Error("Không thể tải dữ liệu. Thầy nhớ kiểm tra xem file Google Sheets đã mở quyền 'Bất kỳ ai có liên kết' (Anyone với link) chưa nhé!");
             }
             
             const arrayBuffer = await response.arrayBuffer();
@@ -454,7 +455,9 @@
         const fontOpt = document.getElementById('fontStyle').value;
         const layoutOpt = document.getElementById('layoutStyle').value;
 
-        const isBeamer = (layoutOpt === "7");
+        const isBeamer7 = (layoutOpt === "7");
+        const isBeamer8 = (layoutOpt === "8");
+        const isBeamer = isBeamer7 || isBeamer8;
 
         let count1 = 0, count2 = 0, count3 = 0, count4 = 0;
         let matrixComments = "";
@@ -536,8 +539,8 @@ CÁC QUY TẮC LATEX KHẮT KHE CẦN TUÂN THỦ:
             }
         }
         
-        // Ghi đè màu sắc chủ đạo là Xanh Dương cho riêng bản trình chiếu Beamer
-        if (isBeamer) {
+        // Cố định màu Xanh Dương cho Beamer 7. Riêng Beamer 8 thì kế thừa màu sắc bảng màu đã chọn.
+        if (isBeamer7) {
             colorStr = "\\definecolor{MainColor}{HTML}{0056b3}\n\\definecolor{HighlightColor}{HTML}{E63946}";
         }
 
@@ -592,7 +595,10 @@ ${fontStr}
 
 ${colorStr}
 
-% Cấu hình giao diện Beamer
+`;
+
+            if (isBeamer7) {
+                beamerHeader += `% Cấu hình giao diện Beamer 7 (Truyền thống, Xanh Dương)
 \\usetheme{Madrid}
 \\usecolortheme{default}
 \\setbeamercolor{structure}{fg=MainColor}
@@ -601,15 +607,59 @@ ${colorStr}
 \\setbeamercolor{palette secondary}{bg=HighlightColor, fg=white}
 \\setbeamerfont{frametitle}{size=\\large, series=\\bfseries} % Tiêu đề nhỏ lại 1/3 giúp mở rộng không gian
 
-\\settasks{label=\\textbf{\\Alph*.}, item-indent=0.6cm, label-width=0.4cm, before-skip=0pt, after-item-skip=0pt}
-
-% Hiệu ứng hiển thị đáp án thông minh (Kết hợp với \\only ở dưới)
 \\newcommand{\\loigiai}[1]{
     \\vspace{0.2cm}
     \\begin{tcolorbox}[enhanced, breakable, colframe=HighlightColor, colback=HighlightColor!5!white, title=\\textbf{Lời giải}, fonttitle=\\bfseries, top=2mm, bottom=2mm]
     #1
     \\end{tcolorbox}
 }
+`;
+            } else if (isBeamer8) {
+                beamerHeader += `% Cấu hình giao diện Beamer 8 (Hiện đại, Bóng đổ, Tinh tế, Đa sắc)
+\\usetheme{default}
+\\setbeamertemplate{navigation symbols}{} % Ẩn thanh điều hướng
+\\setbeamercolor{background canvas}{bg=MainColor!2} % Nền pastel siêu nhẹ
+
+\\setbeamercolor{frametitle}{fg=MainColor}
+\\setbeamertemplate{frametitle}{
+    \\vspace{2mm}
+    \\textbf{\\insertframetitle}
+    \\vspace{-2mm}\\\\
+    \\textcolor{HighlightColor}{\\rule{0.5\\textwidth}{1.5pt}} % Gạch dưới title tinh tế
+}
+
+\\setbeamercolor{author}{fg=MainColor}
+\\setbeamercolor{title}{fg=MainColor}
+\\setbeamercolor{institute}{fg=gray}
+\\setbeamercolor{date}{fg=gray}
+
+\\setbeamertemplate{footline}{
+    \\leavevmode
+    \\hbox{
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}
+        \\usebeamerfont{author in head/foot}\\textcolor{MainColor!70}{\\insertshortauthor}
+    \\end{beamercolorbox}
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}
+        \\usebeamerfont{title in head/foot}\\textcolor{MainColor!70}{\\insertshorttitle}
+    \\end{beamercolorbox}
+    \\begin{beamercolorbox}[wd=.333333\\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}
+        \\textcolor{MainColor!70}{\\insertframenumber{} / \\inserttotalframenumber}\\hspace*{4ex} 
+    \\end{beamercolorbox}}
+    \\vskip0pt
+}
+
+\\newcommand{\\loigiai}[1]{
+    \\vspace{0.2cm}
+    \\begin{tcolorbox}[enhanced, breakable, colframe=white, colback=HighlightColor!5!white, coltitle=HighlightColor, title=\\textbf{Lời giải}, fonttitle=\\bfseries, attach title to upper, after title={\\newline}, boxrule=0pt, arc=2mm, drop shadow, borderline west={3pt}{0pt}{HighlightColor}, top=2mm, bottom=2mm, left=3mm, right=3mm]
+    #1
+    \\end{tcolorbox}
+}
+`;
+            }
+
+            beamerHeader += `
+\\settasks{label=\\textbf{\\Alph*.}, item-indent=0.6cm, label-width=0.4cm, before-skip=0pt, after-item-skip=0pt}
+\\setlist[itemize]{label=\\textcolor{HighlightColor}{$\\bullet$}}
 
 \\newcommand{\\choice}[4]{\\begin{tasks}(4) \\task #1 \\task #2 \\task #3 \\task #4 \\end{tasks}}
 \\newcommand{\\choiceTwo}[4]{\\begin{tasks}(2) \\task #1 \\task #2 \\task #3 \\task #4 \\end{tasks}}
@@ -650,9 +700,25 @@ ${colorStr}
     \\titlepage
 \\end{frame}
 `;
+
+            let boxTheoryOpts = "";
+            let boxExOpts = "";
+            let boxSolOpts = "";
+
+            if (isBeamer7) {
+                boxTheoryOpts = "[enhanced, colframe=MainColor, colback=MainColor!3!white, fonttitle=\\bfseries, title=Kiến thức cần nhớ]";
+                boxExOpts = "[enhanced, colframe=HighlightColor, colback=white, fonttitle=\\bfseries, title=Ví dụ 1]";
+                boxSolOpts = "[enhanced, colframe=MainColor, colback=white, fonttitle=\\bfseries, title=Lời giải]";
+            } else if (isBeamer8) {
+                boxTheoryOpts = "[enhanced, colframe=white, colback=white, coltitle=MainColor, fonttitle=\\bfseries\\Large, title=\\textbf{Kiến thức cần nhớ}, boxrule=0pt, drop shadow, arc=2mm, borderline west={3pt}{0pt}{MainColor}]";
+                boxExOpts = "[enhanced, colframe=white, colback=white, coltitle=HighlightColor, fonttitle=\\bfseries\\large, title=\\textbf{Ví dụ 1}, boxrule=0pt, drop shadow, arc=2mm, borderline west={3pt}{0pt}{HighlightColor}]";
+                boxSolOpts = "[enhanced, colframe=white, colback=MainColor!3!white, coltitle=MainColor, fonttitle=\\bfseries\\large, title=\\textbf{Lời giải}, attach title to upper, after title={\\newline}, boxrule=0pt, drop shadow, arc=2mm, borderline west={3pt}{0pt}{MainColor}]";
+            }
+
+
             partTheoryAndExamples = `\n% ================= PHẦN A: KIẾN THỨC TRỌNG TÂM =================
 \\begin{frame}{KIẾN THỨC TRỌNG TÂM}
-\\begin{tcolorbox}[enhanced, colframe=MainColor, colback=MainColor!3!white, fonttitle=\\bfseries, title=Kiến thức cần nhớ]
+\\begin{tcolorbox}${boxTheoryOpts}
 % [AI YÊU CẦU]: BẠN HÃY TÓM TẮT LÝ THUYẾT TRỌNG TÂM, CÁC CÔNG THỨC QUAN TRỌNG CỦA CHUYÊN ĐỀ VÀO ĐÂY.
 % (Sử dụng cấu trúc \\begin{itemize}, \\textbf{}, và công thức toán học nội tuyến/ngoại tuyến rõ ràng, súc tích).
 % GHI CHÚ QUAN TRỌNG: NẾU LÝ THUYẾT QUÁ DÀI, BẠN PHẢI TỰ ĐỘNG CHIA NHỎ THÀNH NHIỀU SLIDE BẰNG CÁCH THÊM NHIỀU MÔI TRƯỜNG \\begin{frame} ... \\end{frame}.
@@ -666,12 +732,12 @@ ${colorStr}
 
 \\begin{frame}{VÍ DỤ MINH HỌA}
 \\only<1-2>{
-    \\begin{tcolorbox}[enhanced, colframe=HighlightColor, colback=white, fonttitle=\\bfseries, title=Ví dụ 1]
+    \\begin{tcolorbox}${boxExOpts}
     % [AI YÊU CẦU]: NHẬP ĐỀ BÀI VÍ DỤ 1 VÀO ĐÂY...
     \\end{tcolorbox}
 }
 \\only<2>{
-    \\begin{tcolorbox}[enhanced, colframe=MainColor, colback=white, fonttitle=\\bfseries, title=Lời giải]
+    \\begin{tcolorbox}${boxSolOpts}
     % [AI YÊU CẦU]: NHẬP LỜI GIẢI CHI TIẾT CỦA VÍ DỤ 1 VÀO ĐÂY...
     \\end{tcolorbox}
 }
